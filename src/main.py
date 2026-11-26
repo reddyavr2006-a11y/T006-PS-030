@@ -4,7 +4,8 @@ from loaders import (
     load_subscribers,
     load_commands,
     load_navs,
-    load_holidays
+    load_holidays,
+    load_glide_paths
 )
 
 from processor import (
@@ -73,7 +74,10 @@ holidays_path = os.path.join(
     project_root,
     "holidays.csv"
 )
-
+glide_path_file = os.path.join(
+    project_root,
+    "glidepath.csv"
+)
 
 subscribers = load_subscribers(
     subscribers_path
@@ -90,7 +94,9 @@ navs = load_navs(
 holidays = load_holidays(
     holidays_path
 )
-
+glide_paths = load_glide_paths(
+    glide_path_file
+)
 
 print(
     "Subscribers Loaded:",
@@ -144,18 +150,33 @@ holdings = generate_holdings(
 write_holdings(
     holdings
 )
-exits = generate_exits()
+exits = generate_exits(
+
+    commands,
+
+    transactions
+)
 
 write_exits(
     exits
 )
-tax_lines = generate_tax_lines()
+tax_lines = generate_tax_lines(
+
+    commands,
+
+    subscribers
+)
 
 write_tax_lines(
     tax_lines
 )
-rebalances = generate_rebalances()
 
+rebalances = generate_rebalances(
+
+    subscribers,
+
+    glide_paths
+)
 write_rebalances(
     rebalances
 )

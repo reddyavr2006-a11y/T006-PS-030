@@ -4,58 +4,89 @@ from exit_engine import (
 )
 
 
-def generate_exits():
+def generate_exits(
+        commands,
+        transactions):
 
     exits = []
 
-    super_exit = (
-        calculate_superannuation_exit(
-            500000
+    corpus_lookup = {}
+
+    for transaction in transactions:
+
+        subscriber_id = transaction[0]
+
+        invested_amount = float(
+            transaction[6]
         )
-    )
 
-    exits.append([
+        if subscriber_id not in corpus_lookup:
 
-        "SUB-007",
+            corpus_lookup[
+                subscriber_id
+            ] = 0
 
-        "2026-09-21",
+        corpus_lookup[
+            subscriber_id
+        ] += invested_amount
 
-        "SUPERANNUATION",
+    for command in commands:
 
-        super_exit["status"],
+        parts = command.split("|")
 
-        500000,
+        if parts[0] != "EXIT":
+            continue
 
-        super_exit["lump_sum"],
+        subscriber_id = parts[1]
 
-        super_exit["annuity_purchase"],
+        exit_date = parts[2]
 
-        0
-    ])
+        exit_type = parts[3]
 
-    premature_exit = (
-        calculate_premature_exit(
-            400000
+        corpus = corpus_lookup.get(
+            subscriber_id,
+            0
         )
-    )
 
-    exits.append([
+        if exit_type == "SUPERANNUATION":
 
-        "SUB-012",
+            result = (
+                calculate_superannuation_exit(
+                    corpus
+                )
+            )
 
-        "2026-10-06",
+        elif exit_type == "PREMATURE":
 
-        "PREMATURE",
+            result = (
+                calculate_premature_exit(
+                    corpus
+                )
+            )
 
-        premature_exit["status"],
+        else:
 
-        400000,
+            continue
 
-        premature_exit["lump_sum"],
+        exits.append([
 
-        premature_exit["annuity_purchase"],
+            subscriber_id,
 
-        0
-    ])
+            exit_date,
+
+            exit_type,
+
+            result["status"],
+
+            corpus,
+
+            result["lump_sum"],
+
+            result[
+                "annuity_purchase"
+            ],
+
+            0
+        ])
 
     return exits

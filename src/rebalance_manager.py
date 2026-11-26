@@ -1,70 +1,101 @@
-def generate_rebalances():
+from allocation_engine import (
+    get_target_allocation,
+    should_rebalance
+)
 
-    rebalances = [
 
-        [
+def generate_rebalances(
+        subscribers,
+        glide_paths):
 
-            "SUB-004",
+    rebalances = []
 
-            "2026-06-10",
+    for subscriber in subscribers:
 
-            36,
+        allocation_mode = (
+            subscriber[
+                "allocation_mode"
+            ]
+        )
 
-            "LC50",
+        if allocation_mode != "AUTO":
+            continue
+
+        fund = subscriber[
+            "lifecycle_fund"
+        ]
+
+        age = 36
+
+        target = (
+            get_target_allocation(
+                glide_paths,
+                fund,
+                age
+            )
+        )
+
+        if target is None:
+            continue
+
+        sample_actual = {
+
+            "E": target["E"] + 1,
+
+            "C": target["C"],
+
+            "G": target["G"] - 1
+        }
+
+        for scheme in [
 
             "E",
 
-            48.0,
-
-            49.0,
-
-            1.0,
-
-            "REBALANCED"
-        ],
-
-        [
-
-            "SUB-004",
-
-            "2026-06-10",
-
-            36,
-
-            "LC50",
-
             "C",
 
-            29.0,
+            "G"
+        ]:
 
-            29.0,
+            rebalance_needed, deviation = (
+                should_rebalance(
+                    target[scheme],
+                    sample_actual[
+                        scheme
+                    ]
+                )
+            )
 
-            0.0,
+            action = (
+                "REBALANCED"
+                if rebalance_needed
+                else "SKIPPED"
+            )
 
-            "SKIPPED"
-        ],
+            rebalances.append([
 
-        [
+                subscriber[
+                    "subscriber_id"
+                ],
 
-            "SUB-004",
+                "BIRTHDAY",
 
-            "2026-06-10",
+                age,
 
-            36,
+                fund,
 
-            "LC50",
+                scheme,
 
-            "G",
+                target[
+                    scheme
+                ],
 
-            23.0,
+                sample_actual[
+                    scheme
+                ],
 
-            22.0,
+                deviation,
 
-            1.0,
-
-            "REBALANCED"
-        ]
-
-    ]
+                action
+            ])
 
     return rebalances

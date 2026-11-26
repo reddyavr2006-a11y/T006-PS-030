@@ -24,28 +24,79 @@ def calculate_employer_excess_tax(
     }
 
 
-def generate_tax_lines():
+def generate_tax_lines(
+        commands,
+        subscribers):
 
     tax_lines = []
 
-    result = calculate_employer_excess_tax(
-        50000,
-        6000
-    )
+    salary_lookup = {}
 
-    tax_lines.append([
+    for subscriber in subscribers:
 
-        "SUB-010",
+        salary_lookup[
+            subscriber["subscriber_id"]
+        ] = float(
+            subscriber[
+                "basic_salary_monthly"
+            ]
+        )
 
-        "2025-26",
+    for command in commands:
 
-        "EMPLOYER_EXCESS",
+        parts = command.split("|")
 
-        result["taxable_amount"],
+        if parts[0] != "CONTRIBUTE":
+            continue
 
-        "AS_PER_SLAB",
+        subscriber_id = parts[2]
 
-        result["taxable_amount"]
-    ])
+        contribution_type = parts[5]
+
+        contribution_amount = float(
+            parts[6]
+        )
+
+        if contribution_type != "EMPLOYER":
+            continue
+
+        if subscriber_id not in salary_lookup:
+            continue
+
+        basic_salary = salary_lookup[
+            subscriber_id
+        ]
+
+        result = (
+            calculate_employer_excess_tax(
+                basic_salary,
+                contribution_amount
+            )
+        )
+
+        if (
+            result["taxable_amount"]
+            <= 0
+        ):
+            continue
+
+        tax_lines.append([
+
+            subscriber_id,
+
+            "CURRENT_FY",
+
+            "EMPLOYER_EXCESS",
+
+            result[
+                "taxable_amount"
+            ],
+
+            "AS_PER_SLAB",
+
+            result[
+                "taxable_amount"
+            ]
+        ])
 
     return tax_lines
